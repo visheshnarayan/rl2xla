@@ -1,6 +1,8 @@
 # RL → XLA: Automatic Compilation of Gymnasium RL Environments to JAX Kernels
 
-![Workflow](assets/plots/workflow_v8.png)
+<p align="center">
+  <img src="diagrams/hero.jpg" alt="rl2xla — Gymnasium to JAX/XLA Kernels" width="820"/>
+</p>
 
 
 Contact-rich robot manipulation is bottlenecked by Python interpreter overhead. Every PPO gradient update requires thousands of env steps, all gated by `for` loops that stall the CPU waiting for the interpreter instead of computing. This project eliminates those bottlenecks by compiling the full training loop into JAX/XLA — and ships two tools that let you do it for **any Gymnasium env** without rewriting it by hand.
@@ -78,7 +80,9 @@ result  = trainer.train(PPOConfig(num_envs=256, updates=300), seed=0)   # train
 
 ### `gym_to_jax` — AST conversion pipeline
 
-![AST pipeline](assets/plots/ast_pipeline.png)
+<p align="center">
+  <img src="diagrams/workflow_ast.jpg" alt="gym_to_jax 9-Stage AST Conversion Pipeline" width="820"/>
+</p>
 
 `gym_to_jax` parses the source of any NumPy Gymnasium env, applies nine AST transformers, and `exec`s the result to produce a `(reset_fn, step_fn)` pair compatible with `jax.jit`, `jax.vmap`, and `jax.lax.scan`. State structure is discovered automatically by probing `env.__dict__` after `reset()`.
 
@@ -120,6 +124,10 @@ def step_fn(state, action):
 
 ### `compile_ppo` — three compiled XLA kernels
 
+<p align="center">
+  <img src="diagrams/workflow_ppo_xla.jpg" alt="compile_ppo 3-Kernel XLA Training Loop & Speedup" width="820"/>
+</p>
+
 **Kernel 1 — `collect(states, obs, params, key)`**
 
 Runs `H` steps across `N` parallel envs as a single `lax.scan`. Inside, `jax.vmap(step_fn)` batches all envs into one SIMD call. Done envs are reset functionally via `jnp.where` — no Python branching.
@@ -155,8 +163,6 @@ Shuffles the flattened trajectory and runs one PPO epoch across all minibatches 
 ## Results
 
 ![Speedup bar charts](assets/plots/speedup_bars.png)
-
-![Pipeline diagram](assets/plots/pipeline_diagram.png)
 
 ### End-to-end training (16 envs, 300 updates, H=128)
 
